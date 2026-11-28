@@ -1,7 +1,7 @@
 # WotS Multiplayer — a live multiplayer campaign for War on the Sea
 
-## ⬇ [Download WotS_Multiplayer_v0.28.0.zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.0/WotS_Multiplayer_v0.28.0.zip)
-Version 0.28.0 (beta), 809 KB · VirusTotal: [0 / 66](https://www.virustotal.com/gui/file/85ec18f53bd79eb6e71bd343e7d0eb7f8b61de20efe7458d155477f017ee07d0) · [Release page](https://github.com/eof127/wots-multiplayer/releases/tag/v0.28.0) · Install: see below
+## ⬇ [Download WotS_Multiplayer_v0.28.1.zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.1/WotS_Multiplayer_v0.28.1.zip)
+Version 0.28.1 (beta), 813 KB · [Release page](https://github.com/eof127/wots-multiplayer/releases/tag/v0.28.1) · Install: see below
 
 An unofficial, free and open-source (MIT) fan mod that turns the War on the Sea Solomons campaign into a live game: one
 player commands the Allies, the other Japan, on a shared campaign map in real time, and every battle between them is
@@ -13,14 +13,14 @@ The previous game version 1.08h5 (Steam's Betas tab) and other mods that replace
 the MULTIPLAYER window says so and switches multiplayer off.
 
 ## Download and install
-The [zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.0/WotS_Multiplayer_v0.28.0.zip) (link at the top) contains the mod plus an unmodified copy of BepInEx 5.4.23.6 (the mod loader):
+The [zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.1/WotS_Multiplayer_v0.28.1.zip) (link at the top) contains the mod plus an unmodified copy of BepInEx 5.4.23.6 (the mod loader):
 1. Close the game. In Steam, right-click War on the Sea → Manage → Browse local files.
 2. Copy the contents of the zip's "Game folder" next to `WarOnTheSea.exe`.
 3. Start the game and use the new **MULTIPLAYER** button under CAMPAIGN.
 
 The full player guide (install, room codes, connecting over the Internet or a VPN, rules, settings, uninstall, safety) is [`release/README.txt`](release/README.txt), also inside the zip.
 
-## Patch notes — v0.28.0 compared with the base game
+## Patch notes — v0.28.1 compared with the base game
 
 ### New: multiplayer
 - **MULTIPLAYER menu.** The host creates a room and sends a short room code; friends paste it to join. No server and no
@@ -84,6 +84,9 @@ Multiplayer only:
   ends (multiplayer default; optional in single-player).
 - New windows: speed window (votes, chat, players by side, lock button), encounter time bar, retreat bars, F11 panel.
 - Fleet panel note when battle damage limits a task force's speed; "LOCKED" / "P1 SELECTED" badges for subordinates.
+- Game version check (new in 0.28.1): on a War on the Sea build other than 1.09a (e.g. the previous version from Steam's
+  Betas tab, or a mod that replaces `Assembly-CSharp.dll`) multiplayer switches off and the MULTIPLAYER window explains
+  how to fix it, instead of starting a broken session.
 
 ### Single-player
 Works as before. Besides the two changed rules above, everything is opt-in in the config file or the F11 panel:
