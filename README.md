@@ -1,7 +1,7 @@
 # WotS Multiplayer — a live multiplayer campaign for War on the Sea
 
 ## ⬇ [Download WotS_Multiplayer_v0.28.1.zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.1/WotS_Multiplayer_v0.28.1.zip)
-Version 0.28.1 (beta), 813 KB · [Release page](https://github.com/eof127/wots-multiplayer/releases/tag/v0.28.1) · Install: see below
+Version 0.28.1 (beta), 813 KB · VirusTotal: [0 / 67](https://www.virustotal.com/gui/file/c211564443eec3c5a68da6f71f24e9586e528e45814c20d0f11643166a4feb6c) · [Release page](https://github.com/eof127/wots-multiplayer/releases/tag/v0.28.1) · Install: see below
 
 An unofficial, free and open-source (MIT) fan mod that turns the War on the Sea Solomons campaign into a live game: one
 player commands the Allies, the other Japan, on a shared campaign map in real time, and every battle between them is
