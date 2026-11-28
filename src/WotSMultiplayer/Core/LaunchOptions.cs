@@ -11,12 +11,14 @@ namespace WotSMultiplayer.Core
     ///   -wotsmp-name NAME        player name for this copy (not saved to the shared config)
     ///   -wotsmp-host             host automatically at the main menu (this PC only, no firewall prompt)
     ///   -wotsmp-join ADDR        join ADDR automatically at the main menu
+    ///   -wotsmp-compat-managed DIR  run the game-build check against DIR's Assembly-CSharp.dll instead (test the
+    ///                            "unsupported build" message with an altered copy; the game's own files are untouched)
     /// Without these flags nothing changes.
     /// </summary>
     internal static class LaunchOptions
     {
         internal static RectInt? Window;
-        internal static string Name, Join;
+        internal static string Name, Join, CompatManagedDir;
         internal static bool Host;
         private static bool autoNetDone;
         private static float nextWindowCheck;
@@ -38,9 +40,11 @@ namespace WotSMultiplayer.Core
                 else if (k == "-wotsmp-name" && v != null) Name = v;
                 else if (k == "-wotsmp-join" && v != null) Join = v;
                 else if (k == "-wotsmp-host") Host = true;
+                else if (k == "-wotsmp-compat-managed" && v != null) CompatManagedDir = v;
             }
-            if (Window.HasValue || Name != null || Host || Join != null)
-                Plugin.Log.LogInfo($"Launch options: window={(Window.HasValue ? Window.Value.X + "," + Window.Value.Y + "," + Window.Value.W + "x" + Window.Value.H : "-")} name={Name} host={Host} join={Join}");
+            if (Window.HasValue || Name != null || Host || Join != null || CompatManagedDir != null)
+                Plugin.Log.LogInfo($"Launch options: window={(Window.HasValue ? Window.Value.X + "," + Window.Value.Y + "," + Window.Value.W + "x" + Window.Value.H : "-")} name={Name} host={Host} join={Join}" +
+                                   (CompatManagedDir != null ? " compat-managed=" + CompatManagedDir : ""));
         }
 
         internal static void Update()

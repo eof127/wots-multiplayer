@@ -8,7 +8,9 @@ player commands the Allies, the other Japan, on a shared campaign map in real ti
 fought live, each player commanding their own ships and planes. Up to four more players can join a side as subordinates
 of its commander. Not affiliated with or endorsed by Killerfish Games.
 
-**Version 0.28.0 (beta).** Every player needs War on the Sea on Steam (the same game version) and the same mod version.
+**Version 0.28.1 (beta).** Every player needs **War on the Sea 1.09a** (the current Steam version) and the same mod version.
+The previous game version 1.08h5 (Steam's Betas tab) and other mods that replace `Assembly-CSharp.dll` are not supported;
+the MULTIPLAYER window says so and switches multiplayer off.
 
 ## Download and install
 The [zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.0/WotS_Multiplayer_v0.28.0.zip) (link at the top) contains the mod plus an unmodified copy of BepInEx 5.4.23.6 (the mod loader):

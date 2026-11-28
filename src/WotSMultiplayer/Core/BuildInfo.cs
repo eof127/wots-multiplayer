@@ -6,6 +6,6 @@ namespace WotSMultiplayer.Core
     /// </summary>
     internal static class BuildInfo
     {
-        public const string Version = "0.28.0";
+        public const string Version = "0.28.1";
     }
 }

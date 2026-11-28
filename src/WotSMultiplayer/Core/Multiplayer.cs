@@ -47,6 +47,7 @@ namespace WotSMultiplayer.Core
 
         internal static void Host()
         {
+            if (!GameCompat.MayPlayMultiplayer()) return;
             Session.PlayerName = EffectiveName;
             Session.MaxPlayers = Plugin.MaxPlayers.Value;
             Session.RoomPassword = -1; // hosted by address (F11 panel / launch option): no room code needed
@@ -68,6 +69,7 @@ namespace WotSMultiplayer.Core
         /// </summary>
         internal static string CreateRoom(System.Net.IPAddress address, int port)
         {
+            if (!GameCompat.MayPlayMultiplayer()) return null;
             byte[] ip = address != null ? address.GetAddressBytes() : null;
             if (ip == null || ip.Length != 4) { Toasts.Show("Pick an IPv4 address for the room code."); return null; }
             int password = RoomCode.NewPassword(rng);
@@ -102,6 +104,7 @@ namespace WotSMultiplayer.Core
         /// <summary>Join a room by its code (D46). Returns an error message, or null when connecting.</summary>
         internal static string JoinRoom(string code)
         {
+            if (GameCompat.Incompatible) return "Multiplayer is switched off: this War on the Sea build isn't supported (see above).";
             byte[] ip; int port, password; string error;
             if (!RoomCode.TryDecode(code, out ip, out port, out password, out error)) return error;
             Session.PlayerName = EffectiveName;
@@ -115,6 +118,7 @@ namespace WotSMultiplayer.Core
         /// <summary>Accepts "host", "host:port".</summary>
         internal static void Join(string address)
         {
+            if (!GameCompat.MayPlayMultiplayer()) return;
             Session.PlayerName = EffectiveName;
             string host = (address ?? "").Trim();
             int port = Protocol.DefaultPort;

@@ -7,8 +7,10 @@ against each other. Free and open source (MIT). An unofficial fan project, not
 affiliated with Killerfish Games. Beta: expect rough edges and keep backups of
 your saves.
 
-Both players need: War on the Sea on Steam (the same game version — the mod
-checks), Windows, and THIS SAME MOD VERSION.
+Both players need: War on the Sea 1.09a on Steam (the current version — the
+mod checks), Windows, and THIS SAME MOD VERSION. Not supported: the previous
+game version 1.08h5 (Steam → Properties → Betas) and other mods that replace
+Assembly-CSharp.dll; with those the MULTIPLAYER window explains what to do.
 
 
 1. INSTALL (both players)
@@ -170,6 +172,11 @@ Safety:
  - "Network protocol mismatch" / "mod version mismatch": both players need
    the same mod version. "Game files differ": both need the same game version
    (let Steam update the game, or verify the game files).
+ - "This game build isn't supported" in the MULTIPLAYER window: your game
+   isn't War on the Sea 1.09a. Steam → right-click War on the Sea →
+   Properties → Betas → choose "None"; if you use mods that replace
+   Assembly-CSharp.dll, restore the original (Properties → Installed Files →
+   Verify integrity of game files).
  - "Wrong room code": a new room makes a new code; ask the host for the
    current one.
  - Can't connect: check the firewall prompt on the host, the port forwarding,

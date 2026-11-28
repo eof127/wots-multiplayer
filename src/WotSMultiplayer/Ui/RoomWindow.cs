@@ -120,6 +120,14 @@ namespace WotSMultiplayer.Ui
                 if (GUILayout.Button(s.IsHost ? "Close the room" : "Cancel")) Multiplayer.Leave();
                 return;
             }
+            if (GameCompat.Incompatible)
+            {
+                GUILayout.Label("This game build isn't supported", headerStyle);
+                GUILayout.Label(GameCompat.IncompatibleMessage(), textStyle);
+                return;
+            }
+            string untested = GameCompat.UntestedNote();
+            if (untested != null) GUILayout.Label(untested, textStyle);
             GUILayout.Label("Play a campaign together: one player creates a room and sends the room code to the other.", textStyle);
             GUILayout.Space(6);
             if (GUILayout.Button("Create a Room", bigButton)) { page = Page.Create; createError = null; }

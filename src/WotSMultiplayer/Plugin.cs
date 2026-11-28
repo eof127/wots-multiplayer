@@ -136,17 +136,35 @@ namespace WotSMultiplayer
             Log.LogInfo($"{Name} {Version} loading. Unity {Application.unityVersion}. Assembly-CSharp SHA256 {GameAssemblyHash}");
 
             harmony = new Harmony(Guid);
-            try
-            {
-                harmony.PatchAll(typeof(Plugin).Assembly);
-            }
-            catch (Exception e)
-            {
-                Log.LogError("Harmony patching failed: " + e);
-            }
+            ApplyPatches();
+            int patched = 0;
             foreach (var m in harmony.GetPatchedMethods())
+            {
+                patched++;
                 Log.LogInfo($"  patched {m.DeclaringType?.Name}.{m.Name}");
-            Log.LogInfo($"{Name} loaded.");
+            }
+            Core.GameCompat.CheckAfterPatching();
+            Log.LogInfo($"{Name} loaded ({patched} methods patched).");
+        }
+
+        /// <summary>
+        /// Like Harmony.PatchAll, but class by class: a target missing on another game build used to abort PatchAll and leave
+        /// most patches unapplied (GitHub report 2026-11-28). Failures go to GameCompat, which switches multiplayer off.
+        /// </summary>
+        private void ApplyPatches()
+        {
+            foreach (Type t in AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly))
+            {
+                try
+                {
+                    harmony.CreateClassProcessor(t).Patch();
+                }
+                catch (Exception e)
+                {
+                    Core.GameCompat.RecordPatchFailure(t, e);
+                    Log.LogError($"Patch group {t.Name} could not be applied on this game build: {e.GetBaseException().Message}");
+                }
+            }
         }
 
         private static string ComputeGameAssemblyHash()

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using WotSMultiplayer.Core;
 
@@ -6,6 +8,22 @@ namespace WotSMultiplayer.Features.MpCampaign
     // In a multiplayer campaign the Enemy side is the other human, so the strategic AI must not act for it
     // (PLAN.md §3). These run on both machines while ModState.MultiplayerActive; single-player is untouched.
     // Entry points from docs/GAME_INTERNALS.md (CampaignAI list).
+
+    /// <summary>
+    /// Every overload of CampaignAI.CheckCarrierLaunchAirstrikeOnMobile, whatever its parameters: 1.09a has two (one with a
+    /// leading string), other builds differ, and a fixed signature that doesn't exist made the whole AI-off class fail.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class CarrierStrikeAiOffPatch
+    {
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            foreach (MethodInfo m in typeof(CampaignAI).GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+                if (m.Name == "CheckCarrierLaunchAirstrikeOnMobile") yield return m;
+        }
+
+        private static bool Prefix() => !ModState.MultiplayerActive;
+    }
 
     [HarmonyPatch]
     internal static class CampaignAiOffPatches
@@ -21,13 +39,6 @@ namespace WotSMultiplayer.Features.MpCampaign
         [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.CheckUnsafeLocations))]
         [HarmonyPatch(typeof(CampaignManager), nameof(CampaignManager.CheckAISeaIntercept))]
         private static bool SkipVoid() => !ModState.MultiplayerActive;
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.CheckCarrierLaunchAirstrikeOnMobile),
-            new[] { typeof(MobileMapObject), typeof(MobileMapObject), typeof(bool), typeof(bool), typeof(bool) })]
-        [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.CheckCarrierLaunchAirstrikeOnMobile),
-            new[] { typeof(string), typeof(MobileMapObject), typeof(MobileMapObject), typeof(bool), typeof(bool), typeof(bool) })]
-        private static bool SkipCarrierStrike() => !ModState.MultiplayerActive;
 
         [HarmonyPrefix]
         [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.CheckAirfieldLaunchFighterAirSupport))]

@@ -68,6 +68,7 @@ namespace WotSMultiplayer.Ui
             if (parent.GetComponent<LayoutGroup>() == null) MakeRoom(campaign, clone, parent);
             button = clone;
             Plugin.Log.LogInfo($"Multiplayer menu button added after '{LabelOf(campaign)}' ({(parent.GetComponent<LayoutGroup>() != null ? "layout group" : "moved the buttons below")})");
+            Core.GameCompat.OnMainMenu();
         }
 
         private static Button FindCampaignButton(GameObject menu)
