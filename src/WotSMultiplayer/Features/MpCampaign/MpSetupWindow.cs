@@ -19,9 +19,14 @@ namespace WotSMultiplayer.Features.MpCampaign
         {
             if (!Visible) return;
             if (rect.x < 0) rect.x = Mathf.Max(460f, (UiScale.Width - rect.width) / 2f + 120f);
-            rect = GUILayout.Window(0x57A9, rect, Draw, "Multiplayer campaign setup", Styles.Window, GUILayout.Width(700));
+            if (tab != drawnTab) { drawnTab = tab; rect.height = 10; } // the pages differ in height: let the window shrink
+            rect = GUILayout.Window(0x57A9, rect, Draw, "Multiplayer setup", Styles.Window, GUILayout.Width(700));
             UiBlock.Register(rect);
         }
+
+        /// <summary>D58: which page this PC looks at (0 campaign, 1 single battle); each player picks their own.</summary>
+        private static int tab, drawnTab;
+        internal static void ShowSingleTab() => tab = 1;
 
         private static void Draw(int id)
         {
@@ -39,6 +44,15 @@ namespace WotSMultiplayer.Features.MpCampaign
             bool editable = host && net.IsConnected && MpCampaign.Phase == MpPhase.Lobby;
             MpSettings s = MpCampaign.Settings;
             if (host) MpCampaign.EnsureDefaults();
+
+            tab = GUILayout.Toolbar(tab, new[] { "Campaign", "Single battle" }, GUILayout.Width(320));
+            GUILayout.Space(4);
+            if (tab == 1)
+            {
+                DrawSingle(net, host, sub);
+                GUI.DragWindow();
+                return;
+            }
 
             Theatres t = Theatres.Find(s.Theatre);
             GUILayout.Label("Theatre: " + t.Name, bold);
@@ -163,6 +177,61 @@ namespace WotSMultiplayer.Features.MpCampaign
                 }
             }
             GUI.DragWindow();
+        }
+
+        /// <summary>
+        /// D58: single battles. The host opens the game's own mission list or custom battle editor from here; a battle started
+        /// there while Player 2 is ready is played by both (MpBattleSingle).
+        /// </summary>
+        private static void DrawSingle(NetSession net, bool host, bool sub)
+        {
+            string peer = string.IsNullOrEmpty(net.PeerName) ? "Player 2" : net.PeerName;
+            GUILayout.Label("Single battle: a historical mission or a custom battle", header);
+            if (host)
+                GUILayout.Label("Choose a historical mission or build a custom battle with the game's own screens (buttons below). You play the " +
+                                "side you pick there: the side switch in the mission list, or the switch-sides toggle in the custom battle editor, " +
+                                $"where you set up both fleets. {peer} commands the other side, live on their PC. Start the battle once " +
+                                $"{peer} is ready: it loads on both PCs.", small);
+            else if (sub)
+                GUILayout.Label("The host picks the battle. You help command your team's ships and planes; the battle loads by itself " +
+                                "when it starts, so stay at the main menu.", small);
+            else
+                GUILayout.Label("The host picks the battle (a historical mission or a custom battle) and you command the other side. " +
+                                "Press Ready and stay at the main menu: the battle loads by itself when the host starts it.", small);
+            GUILayout.Label("Same rules as campaign battles: both press Start, speed votes, retreating by agreement or after the countdown. " +
+                            "Quit ends the battle for both players. Saved battles (Load) can't be shared yet.", small);
+            GUILayout.Space(4);
+
+            if (!net.IsConnected) GUILayout.Label("Not connected: create or join a room first (MULTIPLAYER on the main menu).", bold);
+            else if (host) GUILayout.Label($"{peer}: {(MpCampaign.ClientReady ? "READY" : "not ready")}", bold);
+            else if (!sub) GUILayout.Label(MpCampaign.ClientReady ? "You are READY. The host starts the battle." : "You are not ready.", bold);
+            if (!host && !string.IsNullOrEmpty(MpBattle.MpBattle.LobbyStatus)) GUILayout.Label(MpBattle.MpBattle.LobbyStatus, small);
+            if (net.Players.Count > 2 || net.Player2SlotReserved) RoomWindow.DrawPlayers(net);
+
+            GUILayout.BeginHorizontal();
+            if (host)
+            {
+                GUI.enabled = net.IsConnected && MpCampaign.Phase == MpPhase.Lobby && MpCampaign.AtMainMenu();
+                if (GUILayout.Button("Historical missions", GUILayout.Width(170)))
+                {
+                    Visible = false;
+                    MenuSystem.instance.OpenMission(false);
+                }
+                if (GUILayout.Button("Custom battle", GUILayout.Width(150)))
+                {
+                    Visible = false;
+                    SkirmishManager.instance.StartSkirmish();
+                }
+                GUI.enabled = true;
+            }
+            else if (!sub)
+            {
+                GUI.enabled = net.IsConnected && MpCampaign.Phase == MpPhase.Lobby;
+                if (GUILayout.Button(MpCampaign.ClientReady ? "Not ready" : "Ready", GUILayout.Width(160))) MpCampaign.ClientSetReady(!MpCampaign.ClientReady);
+                GUI.enabled = true;
+            }
+            if (GUILayout.Button("Close", GUILayout.Width(90))) Visible = false;
+            GUILayout.EndHorizontal();
         }
 
         private static int Stepper(int value, int min, int max, int step, string suffix, bool editable)

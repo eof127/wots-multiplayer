@@ -181,7 +181,8 @@ namespace WotSMultiplayer.Features.MpCampaign
 
             // The client is a puppet (its clock comes from host snapshots), so its own campaign time never runs.
             // The host's time is controlled by the networked speed rules once Running.
-            if (ModState.MultiplayerActive && (!IsHost || Phase == MpPhase.WaitingForClient || Phase == MpPhase.Ended))
+            if (ModState.MultiplayerActive && !WotSMultiplayer.Features.MpBattle.MpBattle.SingleActive && // (D58: no campaign then)
+                (!IsHost || Phase == MpPhase.WaitingForClient || Phase == MpPhase.Ended))
             {
                 CampaignInterface ci = CampaignInterface.instance;
                 if (ci != null && ci.map != null && ci.map.timeSpeed != 0f) ci.PauseCampaign();

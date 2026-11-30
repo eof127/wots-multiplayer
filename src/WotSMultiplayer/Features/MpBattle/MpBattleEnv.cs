@@ -116,7 +116,18 @@ namespace WotSMultiplayer.Features.MpBattle
     {
         private static void Postfix(bool randomise)
         {
-            if (!randomise || !ModState.MultiplayerActive) return;
+            if (!ModState.MultiplayerActive) return;
+            if (!randomise)
+            {
+                // D58: a historical mission re-reads its fixed conditions from the mission file at the end of vanilla's setup
+                // (then applies them with randomise: false) — send those, they replace the roll sent earlier
+                if (MpBattle.SingleActive && MpBattle.HostActive && Multiplayer.Session.IsHost)
+                {
+                    try { MpBattle.HostSendEnv(); }
+                    catch (Exception e) { Plugin.Log.LogError("MP battle environment sync failed: " + e.Message); }
+                }
+                return;
+            }
             try
             {
                 if (MpBattle.HostActive && Multiplayer.Session.IsHost) MpBattle.HostSendEnv();

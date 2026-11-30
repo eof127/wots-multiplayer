@@ -118,7 +118,8 @@ namespace WotSMultiplayer.Features.MpBattle
             ai.combatOver = true;
             ActionReport.instance.CreateActionReport(); // → ReportCreated (postfix) shows P2's points
             Plugin.Log.LogInfo($"MP battle: client action report (command points: own {clientOwnPoints}, host {clientHostPoints})");
-            if (Multiplayer.Session.IsSubordinate)
+            if (SingleActive) Toasts.Show("The battle is over. Press Continue on your report to return to the main menu.", 10f);
+            else if (Multiplayer.Session.IsSubordinate)
                 Toasts.Show($"The battle is over. Your side earned {clientOwnPoints} command points, the other side {clientHostPoints}. " +
                             "Press Continue on your report to return to the map.", 10f);
             else Toasts.Show($"The battle is over. {PeerLabel("The host")} earned {clientHostPoints} command points. Press Continue on your report to return to the map.", 10f);
@@ -156,6 +157,7 @@ namespace WotSMultiplayer.Features.MpBattle
             if (ClientActive)
             {
                 rep.pointsGained = 0; // the host pays P2 (faction 1); its campaign data reaches this copy in the next update
+                if (SingleActive) return; // D58: back to the main menu, nothing to wait for
                 if (!clientHostLeft) Toasts.Show("Back to the map. The campaign carries on when the host closes their report.", 8f);
                 return;
             }

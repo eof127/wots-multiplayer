@@ -199,6 +199,7 @@ namespace WotSMultiplayer
                 Features.MpCampaign.TeamLocks.Update();
                 Features.MpCampaign.MpEncounters.Update();
                 Features.MpBattle.MpBattle.Update();
+                Features.MpBattle.MpBattle.SingleUpdate(); // D58 lobby side (also outside multiplayer mode)
                 ModPanel.Update();
                 MultiplayerMenuButton.Update();
                 RoomWindow.Update();

@@ -19,7 +19,7 @@ namespace WotSMultiplayer.Core
         /// </summary>
         internal static bool SpeedRulesActive =>
             MultiplayerActive
-                ? Features.MpCampaign.MpCampaign.Phase == Features.MpCampaign.MpPhase.Running
+                ? Features.MpCampaign.MpCampaign.Phase == Features.MpCampaign.MpPhase.Running || Features.MpBattle.MpBattle.SingleActive
                 : Plugin.SpeedVoteTestMode.Value;
     }
 }

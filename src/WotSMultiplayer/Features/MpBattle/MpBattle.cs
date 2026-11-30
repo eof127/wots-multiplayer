@@ -65,6 +65,7 @@ namespace WotSMultiplayer.Features.MpBattle
         {
             Multiplayer.Session.OnGameMessage += OnMessage;
             Multiplayer.Session.OnSubordinateGameMessage += OnSubordinateMessage;
+            InitSingle(); // D58: historical missions and custom battles (MpBattleSingle)
         }
 
         // ---------- host: who gets battle messages (stage 4) ----------
@@ -157,6 +158,7 @@ namespace WotSMultiplayer.Features.MpBattle
             RetreatReset();
             if (AnyoneInBattle) SendBattleAll(MsgEnd, new byte[0]);
             Plugin.Log.LogInfo("MP battle: host battle ended");
+            SingleEnded(); // D58: a shared single battle → multiplayer mode off until the next one
         }
 
         private static void SendSnapshot()
@@ -387,8 +389,11 @@ namespace WotSMultiplayer.Features.MpBattle
 
         // ---------- client ----------
 
-        /// <summary>The client's version of GenerateCampaignEngagement: same battle, sides swapped, no campaign side effects.</summary>
-        private static void ClientEnter(string engagementJson, int[] pixelCoords)
+        /// <summary>
+        /// The client's version of GenerateCampaignEngagement: same battle, sides swapped, no campaign side effects.
+        /// single (D58): a historical mission or custom battle entered from the main menu (MpBattleSingle) — no campaign steps.
+        /// </summary>
+        private static void ClientEnter(string engagementJson, int[] pixelCoords, bool single = false)
         {
             CampaignManager cm = CampaignManager.instance;
             CampaignInterface ci = CampaignInterface.instance;
@@ -412,15 +417,20 @@ namespace WotSMultiplayer.Features.MpBattle
             stateFresh = false;
             seaTargets = new UnitState[0];
             airTargets = new UnitState[0];
-            TimeControlDriver.InCampaignBattle = true;
+            if (!single) TimeControlDriver.InCampaignBattle = true;
 
-            if (pixelCoords.Length > 0)
+            if (single)
+            {
+                // the host's terrain centre (empty: the battle's own locationDecimalDegrees, like vanilla menu battles)
+                if (TerrainTiles.instance != null) TerrainTiles.instance.xyPixelCoord = pixelCoords;
+            }
+            else if (pixelCoords.Length > 0)
             {
                 cm.campaignData.lastEncounterPixelCoords = pixelCoords;
                 TerrainTiles.instance.xyPixelCoord = pixelCoords;
             }
             CombatInterface.instance.gameObject.SetActive(false);
-            if (ci.enablePlotCourse)
+            if (!single && ci.enablePlotCourse)
             {
                 ci.PlotCourse();
                 ci.DestroyPathLines();
@@ -429,7 +439,7 @@ namespace WotSMultiplayer.Features.MpBattle
             // The recognition manual (CombatInterface tab 4) lives under the campaign UI between battles; vanilla
             // GenerateCampaignEngagement moves it into the battle UI. That path doesn't run here, so P2 had no recognition
             // panel in battle (user report, 2026-11-25). Same three lines as vanilla:
-            try
+            if (!single) try
             {
                 UnitReference ur = UnitReference.instance;
                 CombatInterface cbi = CombatInterface.instance;
@@ -446,15 +456,28 @@ namespace WotSMultiplayer.Features.MpBattle
             EngagementData ed = EngagementManager.instance.engagementData;
             JsonUtility.FromJsonOverwrite(engagementJson, ed);
             ed.factionPlayed = 0; // the host's view; switchSides below makes P2's groups the "player" side
+            if (single)
+            {
+                // this copy never returns to the editor or a campaign, and has no saved battle to restore: after the battle
+                // vanilla's QuitMission reloads the main menu (and SwichToWorld doesn't open the editor)
+                ed.isSkirmishEncounter = false;
+                ed.isCampaignEngagement = false;
+                EngagementManager.instance.saveDataPath = string.Empty;
+            }
             // (a subordinate of the host's team keeps the host's view: its own units are the host's)
             bool swap = !Multiplayer.Session.IsSubordinate || Multiplayer.Session.LocalTeam == 1;
             cm.SwichToWorld(forward: true);
             EngagementManager.instance.InitialiseEngagement(string.Empty, loadFromFile: false, switchSides: swap);
-            if (Multiplayer.Session.IsSubordinate)
+            if (single)
+                Toasts.Show($"Multiplayer battle: {SingleTitle}. " + (Multiplayer.Session.IsSubordinate
+                    ? "Help command your team's ships and planes; the commanders press Start."
+                    : "Command your ships; press Start when ready: the battle begins when both players have pressed it."), 10f);
+            else if (Multiplayer.Session.IsSubordinate)
                 Toasts.Show("Battle! Help command your team's ships and planes. The unit your commander has selected and the ones they " +
                             "locked take no orders from you; the commanders press Start and decide on retreating.", 12f);
             else Toasts.Show("Battle! Command your ships: speed, rudder and map waypoints. Press Start when ready; the battle begins when both players are ready.");
-            Plugin.Log.LogInfo($"MP battle: client entered the battle ({ed.unitGroups.Count} groups{(swap ? "" : ", host's side")})");
+            Plugin.Log.LogInfo($"MP battle: client entered the {(single ? "single battle '" + SingleTitle + "'" : "battle")} " +
+                               $"({ed.unitGroups.Count} groups{(swap ? "" : ", host's side")})");
         }
 
         private static bool pendingCombatStart; // subordinate: the host started while this copy's battle was still loading
@@ -476,16 +499,21 @@ namespace WotSMultiplayer.Features.MpBattle
         /// <summary>Client, message 42: the host has left the battle.</summary>
         private static void ClientLeave()
         {
+            clientLeavingByHost = true; // (single battles: no quit message back to the host)
+            string back = SingleActive ? "the main menu" : "the map";
             if (ActionReport.instance != null && ActionReport.instance.gameObject.activeSelf)
             {
                 // P2 is reading their own action report: leave when they press Continue (CloseActionReport → QuitMission)
                 ClientHostLeftDuringReport();
-                Toasts.Show("The host has closed the battle. Press Continue on your report to return to the map.");
+                Toasts.Show($"The host has closed the battle. Press Continue on your report to return to {back}.");
                 return;
             }
-            Plugin.Log.LogInfo("MP battle: host ended the battle, client returns to the map");
+            Plugin.Log.LogInfo($"MP battle: host ended the battle, client returns to {back}");
+            bool single = SingleActive; // (ClientCleanup below ends it)
+            bool over = EngagementAI.instance != null && EngagementAI.instance.combatOver;
             CombatInterface.instance.QuitMission(false); // vanilla exit (campaign write-back is blocked on the client) → ClientCleanup
-            Toasts.Show("The battle is over. Results appear on the map with the next update.");
+            if (single) Toasts.Show(over ? "The battle is over." : "The host ended the battle.");
+            else Toasts.Show("The battle is over. Results appear on the map with the next update.");
         }
 
         /// <summary>Client: the battle scene is closing (QuitMission postfix, or ClientLeave).</summary>
@@ -501,6 +529,7 @@ namespace WotSMultiplayer.Features.MpBattle
             ControlEchoReset();
             RetreatReset();
             ReportReset();
+            SingleEnded(); // D58: a shared single battle → multiplayer mode off until the next one
         }
 
         /// <summary>

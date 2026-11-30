@@ -179,6 +179,10 @@ internal static class Program
         log.Clear();
         LockTests.Run(Check);
 
+        // Single battles in multiplayer (D58)
+        log.Clear();
+        SingleBattleTests.Run(Check);
+
         Console.WriteLine(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         return failures;
     }

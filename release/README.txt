@@ -58,6 +58,21 @@ the host's saves under "Or continue a saved multiplayer campaign" (the friend
 presses Ready, the host presses Continue). The autosave made at the start of
 every battle is listed too.
 
+Single battles (historical missions and custom battles): in the setup screen,
+open the "Single battle" tab.
+ - The host presses "Historical missions" or "Custom battle" and uses the
+   game's own screens: pick a mission and your side with the side switch, or
+   build both fleets in the custom battle editor and pick your side with its
+   switch-sides toggle. The friend commands the other side.
+ - The friend presses Ready and stays at the main menu. When the host starts
+   the battle, it loads on both PCs (the friend's copy follows by itself).
+ - Same rules as campaign battles: both press Start, speed votes, retreating
+   by agreement or after the countdown. Quit (by either player) ends the
+   battle for both. Afterwards both are back at the menu (the host in the
+   editor after a custom battle); the friend presses Ready again for the next.
+ - Saved battles (Load in the mission list) and training missions are not
+   shared yet.
+
 If the connection drops: the host's campaign pauses and the room stays open.
 The friend goes back to the main menu and joins the room again with the same
 code; the host's game sends the campaign as it is now.
