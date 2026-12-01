@@ -74,10 +74,6 @@ The full player guide (install, room codes, connecting over the Internet or a VP
   mission list or the custom battle editor from the setup screen's "Single battle" tab and picks the battle and both
   fleets; Player 2's copy loads the same battle from the other side. Quitting ends it for both; saved battles and
   training missions stay single-player.
-- **Single battles.** Historical missions and custom battles can be fought live by two players: the host opens the
-  mission list or the custom battle editor from the setup screen's "Single battle" tab and picks the battle and both
-  fleets; Player 2's copy loads the same battle from the other side. Quitting ends it for both; saved battles and
-  training missions stay single-player.
 - **Rejoining.** If someone drops, the campaign pauses and the room stays open; they join again with the same code and
   get their place back (Player 2's slot is kept for Player 2 unless the host releases it).
 
