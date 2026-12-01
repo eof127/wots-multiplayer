@@ -22,8 +22,11 @@ namespace WotSMultiplayer.Features.MpBattle
             public string Name;
             public Vector3 Pos, Euler;
             public float Velocity;
+            public float Fuse; // flak: seconds until the air burst (vanilla ammunitionTimer.timeToRun), 0 = none
             public AmmunitionMoveBallistic Amb; // host: read firedByUnitID at flush (vanilla sets it right after InitialiseBallistics)
         }
+
+        private const string FlakShell = "aaa_shell";
 
         private const int MaxShotsPerMessage = 300;
         private static readonly List<Shot> pendingShots = new List<Shot>();
@@ -35,9 +38,15 @@ namespace WotSMultiplayer.Features.MpBattle
             if (amb == null || amb.parentAmmunition == null || pendingShots.Count >= MaxShotsPerMessage) return;
             if (amb.GetComponent<AmmunitionMoveTorpedo>() != null) return; // torpedoes: MpBattleTorpedoes (48)
             string name = amb.name;
+            // Flak: vanilla WeaponMount fires the "aaa_shell" prefab at aircraft (time fuse → flakBurst in the air) but renames
+            // it after the gun's normal shell, so Player 2's copy fired a normal shell that never burst (user test 2026-11-30).
+            if (amb.parentAmmunition.shellType == ShellType.AAA) name = FlakShell;
             if (string.IsNullOrEmpty(name) || !EngagementManager.instance.ammunitionDictionary.ContainsKey(name)) return;
             Transform t = amb.transform;
-            pendingShots.Add(new Shot { Name = name, Pos = t.position, Euler = t.eulerAngles, Velocity = amb.parentAmmunition.velocity, Amb = amb });
+            float fuse = 0f;
+            AmmunitionTimer timer = amb.parentAmmunition.ammunitionTimer;
+            if (name == FlakShell && timer != null && timer.timeToRun > 0f && timer.timeToRun < 600f) fuse = timer.timeToRun;
+            pendingShots.Add(new Shot { Name = name, Pos = t.position, Euler = t.eulerAngles, Velocity = amb.parentAmmunition.velocity, Fuse = fuse, Amb = amb });
         }
 
         /// <summary>Host: who fired, as (list kind, index) — the same on both PCs, unlike map-unit ids. 255 = unknown.</summary>
@@ -91,6 +100,7 @@ namespace WotSMultiplayer.Features.MpBattle
                     w.Write((short)weapon);
                     w.Write((byte)Mathf.Clamp(mount, 0, 255));
                     w.Write(flash);
+                    w.Write(s.Fuse); // protocol 25: flak fuse
                 }
             }));
         }
@@ -149,6 +159,7 @@ namespace WotSMultiplayer.Features.MpBattle
                         float damage = r.ReadSingle();
                         int weapon = r.ReadInt16(), mount = r.ReadByte();
                         bool flash = r.ReadBoolean();
+                        float fuse = r.ReadSingle();
                         Unit shooter = kind == 255 ? null : ResolveUnit(kind, index);
                         if (flash) ClientMuzzleFlash(shooter, weapon, mount);
                         GameObject prefab;
@@ -158,6 +169,8 @@ namespace WotSMultiplayer.Features.MpBattle
                         if (amb == null) continue;
                         amb.name = name;
                         amb.parentAmmunition.velocity = v;
+                        // flak bursts in the air after the host's fuse time (vanilla AmmunitionTimer → flakBurst)
+                        if (fuse > 0f && amb.parentAmmunition.ammunitionTimer != null) amb.parentAmmunition.ammunitionTimer.timeToRun = fuse;
                         spawningClientShot = true;
                         try { amb.InitialiseBallistics(); }
                         finally { spawningClientShot = false; }

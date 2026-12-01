@@ -1,26 +1,43 @@
 # WotS Multiplayer — a live multiplayer campaign for War on the Sea
 
-## ⬇ [Download WotS_Multiplayer_v0.28.1.zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.1/WotS_Multiplayer_v0.28.1.zip)
-Version 0.28.1 (beta), 813 KB · VirusTotal: [0 / 67](https://www.virustotal.com/gui/file/c211564443eec3c5a68da6f71f24e9586e528e45814c20d0f11643166a4feb6c) · [Release page](https://github.com/eof127/wots-multiplayer/releases/tag/v0.28.1) · Install: see below
+## ⬇ [Download WotS_Multiplayer_v0.30.0.zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.30.0/WotS_Multiplayer_v0.30.0.zip)
+Version 0.30.0 (beta), 827 KB · VirusTotal: [0 / 66](https://www.virustotal.com/gui/file/ed166b12b0d6a0c4da3c5d21ffe43f24130a82c960a340566144f78a9d61334d) · [Release page](https://github.com/eof127/wots-multiplayer/releases/tag/v0.30.0) · Install: see below
 
 An unofficial, free and open-source (MIT) fan mod that turns the War on the Sea Solomons campaign into a live game: one
 player commands the Allies, the other Japan, on a shared campaign map in real time, and every battle between them is
 fought live, each player commanding their own ships and planes. Up to four more players can join a side as subordinates
 of its commander. Not affiliated with or endorsed by Killerfish Games.
 
-**Version 0.28.1 (beta).** Every player needs **War on the Sea 1.09a** (the current Steam version) and the same mod version.
+**Version 0.30.0 (beta).** Every player needs **War on the Sea 1.09a** (the current Steam version) and the same mod version.
 The previous game version 1.08h5 (Steam's Betas tab) and other mods that replace `Assembly-CSharp.dll` are not supported;
 the MULTIPLAYER window says so and switches multiplayer off.
 
 ## Download and install
-The [zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.28.1/WotS_Multiplayer_v0.28.1.zip) (link at the top) contains the mod plus an unmodified copy of BepInEx 5.4.23.6 (the mod loader):
+The [zip](https://github.com/eof127/wots-multiplayer/releases/download/v0.30.0/WotS_Multiplayer_v0.30.0.zip) (link at the top) contains the mod plus an unmodified copy of BepInEx 5.4.23.6 (the mod loader):
 1. Close the game. In Steam, right-click War on the Sea → Manage → Browse local files.
 2. Copy the contents of the zip's "Game folder" next to `WarOnTheSea.exe`.
 3. Start the game and use the new **MULTIPLAYER** button under CAMPAIGN.
 
 The full player guide (install, room codes, connecting over the Internet or a VPN, rules, settings, uninstall, safety) is [`release/README.txt`](release/README.txt), also inside the zip.
 
-## Patch notes — v0.28.1 compared with the base game
+## New in 0.30.0
+- **Single battles in multiplayer:** historical missions and custom battles can be played live by two players (setup
+  screen → "Single battle" tab; the host picks the battle and both fleets, Player 2 presses Ready).
+- **Radar early warning:** task forces with air-search radar spot enemy aircraft within radar range on the campaign map
+  (notice with distance and direction; groups of 2+ planes slow the game to 60x).
+- **Strikes start farther out:** aircraft that start a battle near the enemy's ships start at least 15 km away, so CAP
+  and AA can react (they used to appear right on top of the fleet after meeting its CAP).
+- **Air strikes find their targets more easily:** planes meet ships at 1.25× the base game's range (still at most 35 km).
+- **Scouts no longer interrupt:** encounters where one side is only scouts (or a single plane) don't ask the players;
+  fighters intercept them by the base game's auto-resolve rule, anything else lets them pass.
+- Fixed: Player 2's "new task force" panel could show the host's task force (and Player 2 could form a fleet from it).
+- Fixed: after an encounter had been ignored, the host's air strikes could never start a battle with that fleet again.
+- Fixed: capturing certain bases gave the other player a free, unnamed task force (the game's AI counter-attack).
+- Fixed: flak bursts were missing on Player 2's screen.
+- Fixed: bombardments and air raids on bases showed no explosion on Player 2's map, and the base circles didn't shrink.
+- The host now checks every new task force order (ships of the right side, each ship once, price worked out from the ships).
+
+## Patch notes — v0.30.0 compared with the base game
 
 ### New: multiplayer
 - **MULTIPLAYER menu.** The host creates a room and sends a short room code; friends paste it to join. No server and no
@@ -53,6 +70,14 @@ The full player guide (install, room codes, connecting over the Internet or a VP
   their subordinates, nor anything the commander locks (select it and press K, or use the speed window's button); locked
   forces show "LOCKED" on the map. The host can move a subordinate to the other team before the campaign starts, or
   remove one.
+- **Single battles.** Historical missions and custom battles can be fought live by two players: the host opens the
+  mission list or the custom battle editor from the setup screen's "Single battle" tab and picks the battle and both
+  fleets; Player 2's copy loads the same battle from the other side. Quitting ends it for both; saved battles and
+  training missions stay single-player.
+- **Single battles.** Historical missions and custom battles can be fought live by two players: the host opens the
+  mission list or the custom battle editor from the setup screen's "Single battle" tab and picks the battle and both
+  fleets; Player 2's copy loads the same battle from the other side. Quitting ends it for both; saved battles and
+  training missions stay single-player.
 - **Rejoining.** If someone drops, the campaign pauses and the room stays open; they join again with the same code and
   get their place back (Player 2's slot is kept for Player 2 unless the host releases it).
 
@@ -64,6 +89,13 @@ Also in single-player (set the value to 0 in the config file for the original be
 
 Multiplayer only:
 - **Closer battle starts:** fleets start at 3/4 of the distance at which they met, never closer than 5 km.
+- **Strikes start at least 15 km out:** aircraft that start a battle nearer to the enemy's ships than to their own fleet
+  start at least 15 km from those ships.
+- **Radar early warning:** a task force with air-search radar spots enemy aircraft within its radar range on the map,
+  with a notice; groups of 2+ planes slow the game to 60x. It never starts a battle by itself.
+- **Planes find ships more easily:** planes and ships meet at 1.25× the base game's range (at most 35 km).
+- **Scout encounters are automatic:** if one side is only scouts or a single plane, fighters intercept it (scouts lost
+  when the fighters outnumber them by more than 3, as in the base game's auto-resolve), otherwise it passes.
 - **Several task forces per battle:** every other ship task force within 20 km of its side's fleet in the encounter
   joins at its real map position, up to 3 per side, even right after another battle (base game: one ship task force per
   side, plus air groups within 50 km).
@@ -93,7 +125,7 @@ Works as before. Besides the two changed rules above, everything is opt-in in th
 auto-resolve fighter/scout encounters, the new day/night bar, damaged ships slowing task forces, speed-vote test mode.
 
 ### Not changed
-- No unit stats, damage, weapons, sensors or other balance data.
+- No unit stats, damage, weapons, sensor values or other balance data.
 - No game files: the mod patches the game in memory through BepInEx; remove it and the game is exactly as before.
 
 ## Building from source

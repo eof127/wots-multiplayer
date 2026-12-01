@@ -40,9 +40,14 @@ namespace WotSMultiplayer.Features.MpCampaign
         [HarmonyPatch(typeof(CampaignManager), nameof(CampaignManager.CheckAISeaIntercept))]
         private static bool SkipVoid() => !ModState.MultiplayerActive;
 
+        // CreateAIMobileSea: the AI's task forces themselves. Besides the AI's own decisions (already off above), vanilla
+        // CampaignManager.TakeOverMapLocation also calls it when the player takes one of the AI's primary targets (a
+        // "PrimaryLost" counter-attack force). In MP that gave Player 2 a free, unnamed 9-ship task force when the host
+        // captured such a base (user test 2026-11-29). Blocking the creation itself covers every caller.
         [HarmonyPrefix]
         [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.CheckAirfieldLaunchFighterAirSupport))]
         [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.OnRequestAirCover))]
+        [HarmonyPatch(typeof(CampaignAI), nameof(CampaignAI.CreateAIMobileSea))]
         private static bool SkipBool(ref bool __result)
         {
             if (!ModState.MultiplayerActive) return true;

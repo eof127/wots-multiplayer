@@ -65,6 +65,22 @@ namespace WotSMultiplayer.Features.MpCampaign
                 EngagementPanel.instance.ClearEncounterData();
                 return false;
             }
+            // v0.30: encounters with only scouts on one side never ask the players (EncounterRules.ScoutRule). Both forces
+            // were already marked spotted by the vanilla scan, so the scouting still shows on both maps.
+            ScoutHandling scouts = EncounterRules.ScoutRule(Side(h.mobileMapObject), Side(g.mobileMapObject));
+            if (scouts != ScoutHandling.None)
+            {
+                EngagementPanel.instance.ClearEncounterData();
+                AddIgnoredPair(h, g); // they don't meet again until they have separated
+                if (scouts == ScoutHandling.Ignore)
+                    Plugin.Log.LogInfo($"MP encounter: {h.mobileMapObject.mobileName} vs P2 {g.mobileMapObject.mobileName} involves only scouts: ignored automatically");
+                else
+                {
+                    try { HostIntercept(scouts == ScoutHandling.HostFightersIntercept ? h : g, scouts == ScoutHandling.HostFightersIntercept ? g : h, scouts == ScoutHandling.HostFightersIntercept); }
+                    catch (Exception ex) { Plugin.Log.LogWarning("MP encounter: scout interception failed: " + ex.Message); }
+                }
+                return false;
+            }
             bool ignorable = EncounterRules.Ignorable(Side(h.mobileMapObject), Side(g.mobileMapObject));
             cd.canIgnore = ignorable;
             cd.canAutoResolve = false;
@@ -98,7 +114,50 @@ namespace WotSMultiplayer.Features.MpCampaign
                 LeadIsAir = lead != null && lead.unitType == UnitType.Air,
                 Count = m.unitPrefabs.Count,
                 SubOnly = CampaignManager.instance.IsMobileSubOnly(m),
+                AllScouts = AllScouts(m),
+                LeadIsFighter = lead != null && lead.unitSubtype == UnitSubType.Fighter,
             };
+        }
+
+        private static bool AllScouts(MobileMapObject m)
+        {
+            if (m.unitPrefabs == null || m.unitPrefabs.Count == 0) return false;
+            Dictionary<string, UnitData> units = EngagementManager.instance.unitDataDictionary;
+            foreach (string p in m.unitPrefabs)
+            {
+                UnitData d;
+                if (p == null || !units.TryGetValue(p, out d) || d == null || d.unitSubtype != UnitSubType.Scout) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Host: fighters meet a scout group (EncounterRules.ScoutRule) — vanilla EngagementPanel.AutoResolve's outcome for
+        /// any scout group (it only handles a Scout-led group itself): both groups get the post-engagement cooldown; the
+        /// scouts are shot down (planes lost, group removed — Player 2's map follows with the next snapshot) when the fighters
+        /// outnumber them by more than 3. Each side gets the result from its own point of view.
+        /// </summary>
+        private static void HostIntercept(GameObjectAnimator fighters, GameObjectAnimator scouts, bool fightersAreHost)
+        {
+            CampaignManager cm = CampaignManager.instance;
+            MobileMapObject f = fighters.mobileMapObject, s = scouts.mobileMapObject;
+            string fName = f.mobileName, sName = s.mobileName;
+            float cooldown = cm.campaignData.postEngageAirCooldown;
+            f.postEngagementTimer = cooldown;
+            bool shotDown = EncounterRules.ScoutsShotDown(f.unitPrefabs.Count, s.unitPrefabs.Count);
+            if (shotDown)
+            {
+                cm.SetAircraftReturnedToLocation(s, s.unitPrefabs.Count, destroyed: true);
+                CampaignInterface.instance.DestroyMapMobileObject(scouts);
+            }
+            else s.postEngagementTimer = cooldown;
+            string fighterText = shotDown ? $"{fName} intercepted enemy scouts and shot them down." : $"{fName} engaged enemy scouts, but they escaped.";
+            string scoutText = shotDown ? $"{sName} was intercepted by enemy fighters and lost." : $"{sName} evaded enemy fighters.";
+            int fTeam = fightersAreHost ? 0 : 1;
+            TimeControl.TimeControlDriver.NoticeForTeam(fTeam, "Auto-resolved: " + fighterText, null);
+            TimeControl.TimeControlDriver.NoticeForTeam(1 - fTeam, "Auto-resolved: " + scoutText, null);
+            Plugin.Log.LogInfo($"MP encounter: {(fightersAreHost ? "host" : "Player 2")} fighters '{fName}' ({f.unitPrefabs.Count}) vs scouts '{sName}' " +
+                               $"({s.unitPrefabs.Count}): {(shotDown ? "shot down" : "escaped")} (auto)");
         }
 
         private static void TryResolve()
@@ -126,7 +185,10 @@ namespace WotSMultiplayer.Features.MpCampaign
             switch (o)
             {
                 case EncounterOutcome.Ignored:
-                    if (e.GuestGoa != null && e.GuestGoa.mobileMapObject != null) e.GuestGoa.mobileMapObject.ignoreByPlayer = true; // vanilla Ignore
+                    // Not vanilla's mobileMapObject.ignoreByPlayer: that flag stays on Player 2's force for good, and vanilla
+                    // then never lets ANY of the host's aircraft meet that force again (CheckMobileEncounters), so the host's
+                    // strikes on fleets its scouts had ignored did nothing (user test 2026-11-29). The ignored pair below
+                    // keeps just these two forces apart until they have separated.
                     AddIgnoredPair(e.HostGoa, e.GuestGoa);
                     hostText = $"Encounter ignored by both: {e.HostName} and the enemy {e.GuestName} pass each other.";
                     guestText = $"Encounter ignored by both: {e.GuestName} and the enemy {e.HostName} pass each other.";
@@ -490,6 +552,7 @@ namespace WotSMultiplayer.Features.MpCampaign
     internal static class MpEncounterScanPatch
     {
         private static float savedAutoScout = float.NaN;
+        private static float savedAirView = float.NaN;
 
         private static void Prefix(CampaignManager __instance, ref float __state)
         {
@@ -503,6 +566,24 @@ namespace WotSMultiplayer.Features.MpCampaign
             {
                 savedAutoScout = cd.autoScoutThreshold;
                 cd.autoScoutThreshold = -1f;
+                // v0.30 (user, 2026-11-30: "slightly increase contact/encounter range for attacking aircraft so they can easier
+                // hit task forces they can see on their map"): planes over ships meet at maxSeaVisibility ×
+                // aircraftViewingSurfaceModifier × visibility (vanilla ≈ 33 km in clear daylight, capped at 35 km, much less at
+                // dusk or under cloud). The modifier is raised by [Campaign] MpAirSpotFactor for the scan only; battles keep theirs.
+                float f = Mathf.Clamp(Plugin.MpAirSpotFactor.Value, 1f, 2f);
+                if (Config.instance != null && f > 1f)
+                {
+                    savedAirView = Config.instance.aircraftViewingSurfaceModifier;
+                    Config.instance.aircraftViewingSurfaceModifier = savedAirView * f;
+                }
+                // MP: no force is "ignored by the player" for good (see MpEncounters.Finish). Clears the flag left by
+                // v0.29 and earlier in running campaigns and saves, so the host's aircraft can meet those forces again.
+                foreach (GameObjectAnimator g in __instance.otherMobile)
+                    if (g != null && g.mobileMapObject != null && g.mobileMapObject.ignoreByPlayer)
+                    {
+                        g.mobileMapObject.ignoreByPlayer = false;
+                        Plugin.Log.LogInfo($"MP: '{g.mobileMapObject.mobileName}' is no longer 'ignored by the player' (the host's aircraft can meet it again)");
+                    }
             }
             float km = Plugin.MinEncounterDistanceKm.Value;
             if (cd != null && km > 0f && km < cd.minCampaignDetectionRange)
@@ -517,6 +598,8 @@ namespace WotSMultiplayer.Features.MpCampaign
             MpEncounters.InScan = false;
             if (!float.IsNaN(savedAutoScout) && __instance.campaignData != null) __instance.campaignData.autoScoutThreshold = savedAutoScout;
             savedAutoScout = float.NaN;
+            if (!float.IsNaN(savedAirView) && Config.instance != null) Config.instance.aircraftViewingSurfaceModifier = savedAirView;
+            savedAirView = float.NaN;
             if (__state >= 0f && __instance.campaignData != null) __instance.campaignData.minCampaignDetectionRange = __state;
         }
     }

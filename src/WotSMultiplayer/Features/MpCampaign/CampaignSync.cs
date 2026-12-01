@@ -65,6 +65,7 @@ namespace WotSMultiplayer.Features.MpCampaign
             firstSnapshotApplied = false;
             SnapshotsSent = SnapshotsApplied = 0;
             TeamLocks.Reset(); // locks name mobiles by mpId, which start again here
+            MpRadarWarning.Reset();
         }
 
         // ---------- host ----------
@@ -290,17 +291,41 @@ namespace WotSMultiplayer.Features.MpCampaign
             {
                 var byId = new Dictionary<string, MapLocation>();
                 foreach (MapLocation ml in cm.landMapLocations) byId[ml.locationID] = ml;
+                bool radiiChanged = false;
                 foreach (JNode n in locs.Items)
                 {
                     JObject l = MiniJson.ParseObject(((JString)n).Value);
                     JString lid = l.Get("locationID") as JString;
                     MapLocation ml;
                     if (lid == null || !byId.TryGetValue(lid.Value, out ml)) continue;
+                    int integrity = ml.integrity, port = ml.portLevel, airfield = ml.airfieldLevel, owner = ml.currentFaction;
                     SnapshotCodec.StripObjectRefs(l);
                     JsonUtility.FromJsonOverwrite(MiniJson.Write(l), ml);
                     SpriteRenderer sr = ml.GetComponentInChildren<SpriteRenderer>();
                     if (sr != null && ml.currentFaction >= 0 && ml.currentFaction < ci.factionColours.Length) sr.color = ci.factionColours[ml.currentFaction];
                     ci.SetFireToLocation(ml, ml.troops[0] > 0 && ml.troops[1] > 0);
+                    if (!firstSnapshotDone) continue;
+                    // Bombardment / air raid on a base (user test 2026-11-30: nothing showed on Player 2's map): vanilla
+                    // CampaignManager.BombardWithMobile draws the map explosion and shrinks the base's radius circles, but only
+                    // where it runs (the host). Here: a base that lost integrity or a facility level gets the same explosion.
+                    bool levelsChanged = ml.portLevel != port || ml.airfieldLevel != airfield || ml.currentFaction != owner;
+                    if (ml.integrity < integrity || ml.portLevel < port || ml.airfieldLevel < airfield)
+                    {
+                        try { ci.CreateStratMapExplosion(new Vector3(ml.locationPosition.x, ml.locationPosition.y, 0f)); }
+                        catch (Exception e) { Plugin.Log.LogWarning("MP client: map explosion failed: " + e.Message); }
+                    }
+                    if (levelsChanged) radiiChanged = true;
+                    if ((levelsChanged || ml.integrity != integrity) && ml.gameObjectAnimator != null && ci.currentMapObject == ml.gameObjectAnimator)
+                    {
+                        try { ci.SetLocationPanelData(ml.gameObjectAnimator); }
+                        catch (Exception e) { Plugin.Log.LogWarning("MP client: base panel refresh failed: " + e.Message); }
+                    }
+                }
+                // the base circles follow port/airfield levels and owner (vanilla redraws them after bombardments and captures)
+                if (radiiChanged && Config.instance != null && Config.instance.showCampaignLocationRadii && MapRadii.instance != null)
+                {
+                    try { MapRadii.instance.SetMapRadii(); }
+                    catch (Exception e) { Plugin.Log.LogWarning("MP client: base circles refresh failed: " + e.Message); }
                 }
             }
 
@@ -347,15 +372,29 @@ namespace WotSMultiplayer.Features.MpCampaign
                    + "#" + m.unitPrefabs.Count + "#" + m.isCAP;
         }
 
+        private static MobileMapObject createTemplate;
+
+        /// <summary>
+        /// Client: creates a mobile from its snapshot JSON. The data source is a hidden object of our own, not vanilla's
+        /// CampaignInterface.newTaskForce: that one is the task force Player 2 may be building in the "new task force"
+        /// panel, and a mobile arriving meanwhile overwrote it (user test 2026-11-29: the host's "SAG" and "H8K1 (Y)" showed
+        /// up in Player 2's panel, and a force formed from the overwritten panel carried the host's name).
+        /// </summary>
         private static GameObjectAnimator CreateMobile(string json)
         {
             CampaignInterface ci = CampaignInterface.instance;
-            CampaignManager cm = CampaignManager.instance;
-            ci.ClearNewGroupData(ci.newTaskForce);
-            JsonUtility.FromJsonOverwrite(json, ci.newTaskForce);
-            ci.newTaskForce.isMoving = false; // a "moving" mobile would start AI navigation on creation
-            var type = (CampaignObjectType)Enum.Parse(typeof(CampaignObjectType), ci.newTaskForce.type.ToString());
-            GameObjectAnimator goa = ci.CreateNewMobileObject(type, ci.newTaskForce, ci.newTaskForce.currentMap2DLocation, isLoading: true, null, string.Empty);
+            if (createTemplate == null)
+            {
+                GameObject go = new GameObject("WotSMP_SnapshotMobileTemplate");
+                go.SetActive(false);
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                createTemplate = go.AddComponent<MobileMapObject>();
+            }
+            ci.ClearNewGroupData(createTemplate);
+            JsonUtility.FromJsonOverwrite(json, createTemplate);
+            createTemplate.isMoving = false; // a "moving" mobile would start AI navigation on creation
+            var type = (CampaignObjectType)Enum.Parse(typeof(CampaignObjectType), createTemplate.type.ToString());
+            GameObjectAnimator goa = ci.CreateNewMobileObject(type, createTemplate, createTemplate.currentMap2DLocation, isLoading: true, null, string.Empty);
             UpdateMobile(goa, json);
             return goa;
         }

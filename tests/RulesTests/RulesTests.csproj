@@ -18,5 +18,7 @@
     <Compile Include="..\..\src\WotSMultiplayer\Features\MpCampaign\LockRules.cs" Link="LockRules.cs" />
     <Compile Include="..\..\src\WotSMultiplayer\Features\MpBattle\RetreatRules.cs" Link="RetreatRules.cs" />
     <Compile Include="..\..\src\WotSMultiplayer\Features\MpBattle\SingleBattleRules.cs" Link="SingleBattleRules.cs" />
+    <Compile Include="..\..\src\WotSMultiplayer\Features\MpBattle\AirStartRules.cs" Link="AirStartRules.cs" />
+    <Compile Include="..\..\src\WotSMultiplayer\Features\MpCampaign\RadarRules.cs" Link="RadarRules.cs" />
   </ItemGroup>
 </Project>

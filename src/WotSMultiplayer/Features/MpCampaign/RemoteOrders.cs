@@ -391,14 +391,49 @@ namespace WotSMultiplayer.Features.MpCampaign
             CampaignData cd = cm.campaignData;
             MapLocation port = cm.landMapLocations.Find(ml => ml.locationID == locationId);
             if (port == null || port.currentFaction != OF) { Notice("Task force not formed: you no longer hold that port."); return; }
-            int available = cd.commandPoints[OF] + cd.commandBonusPoints[OF] - cd.commandPointSpent[OF];
-            if (cost > available) { Notice($"Task force not formed: it costs {cost} CP, you have {available}."); return; }
 
             EnsureTemplate();
             ci.ClearNewGroupData(template);
             JsonUtility.FromJsonOverwrite(json, template);
             template.currentFaction = OF;
             template.isMoving = false;
+
+            // Only ships of the ordering side's nations, each once, at most the campaign's task-force size. The price is
+            // vanilla's own sum of the ships' costs, worked out here: in v0.29 and earlier a snapshot could overwrite the
+            // panel on Player 2's copy, and the order then carried a host flying boat as its only "ship" and the price of
+            // the ships picked before (user test 2026-11-29: "H6K4 (Y)", 1 ship, 240 CP).
+            if (template.unitPrefabs.Count == 0 || template.unitPrefabs.Count > cd.maxShipsInTaskForce)
+            {
+                Notice($"Task force not formed: it must have 1 to {cd.maxShipsInTaskForce} ships.");
+                return;
+            }
+            List<string> nations = OF == 0 ? cd.nations0 : cd.nations1;
+            var picked = new HashSet<string>();
+            int shipsCost = 0;
+            for (int i = 0; i < template.unitPrefabs.Count; i++)
+            {
+                string prefab = template.unitPrefabs[i];
+                int inst = i < template.unitInstances.Count ? template.unitInstances[i] : 0;
+                UnitListData uld;
+                if (prefab == null || !EngagementManager.instance.unitSeaDictionary.TryGetValue(prefab, out uld) || uld == null ||
+                    nations == null || !nations.Contains(uld.nation))
+                {
+                    Notice("Task force not formed: it lists a unit that is not one of your side's ships.");
+                    Plugin.Log.LogWarning($"MP order: {Who}'s task force refused: '{prefab}' is not a ship of their side");
+                    return;
+                }
+                if (!picked.Add(prefab + "|" + inst))
+                {
+                    Notice($"Task force not formed: {Utilities.GetShipDisplayName(prefab, string.Empty, inst)} is listed twice.");
+                    return;
+                }
+                shipsCost += uld.cost;
+            }
+            if (shipsCost != cost) Plugin.Log.LogWarning($"MP order: {Who}'s task force price {cost} CP corrected to {shipsCost} CP (sum of its ships)");
+            cost = shipsCost;
+            int available = cd.commandPoints[OF] + cd.commandBonusPoints[OF] - cd.commandPointSpent[OF];
+            if (cost > available) { Notice($"Task force not formed: it costs {cost} CP, you have {available}."); return; }
+            template.type = 0;
 
             // Same ship checks/bookkeeping as CampaignInterface.AddShipToTaskForce does for the player:
             // each named ship must be free (not already at sea, sunk, unavailable or under repair) and is then registered

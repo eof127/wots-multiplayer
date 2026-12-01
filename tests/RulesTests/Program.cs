@@ -183,6 +183,10 @@ internal static class Program
         log.Clear();
         SingleBattleTests.Run(Check);
 
+        // Strike start distance (D59) and radar early warning (D60)
+        log.Clear();
+        AirRadarTests.Run(Check);
+
         Console.WriteLine(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         return failures;
     }

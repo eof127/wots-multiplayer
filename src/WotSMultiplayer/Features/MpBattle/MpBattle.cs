@@ -128,6 +128,7 @@ namespace WotSMultiplayer.Features.MpBattle
             if (!pendingCapture) return;
             pendingCapture = false;
             EngagementData ed = EngagementManager.instance.engagementData;
+            HostApplyAirStart(ed); // D59: aircraft near the other side's ships start farther out
             JObject j = MiniJson.ParseObject(JsonUtility.ToJson(ed));
             SnapshotCodec.StripObjectRefs(j);
             byte[] packed = SnapshotCodec.Pack(MiniJson.Write(j));

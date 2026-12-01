@@ -40,6 +40,9 @@ namespace WotSMultiplayer
         internal static ConfigEntry<float> MinEncounterDistanceKm;
         internal static ConfigEntry<float> MpSpawnDistanceFactor;
         internal static ConfigEntry<float> MpReinforcementRadiusKm;
+        internal static ConfigEntry<float> MpAirStrikeMinDistanceKm;
+        internal static ConfigEntry<bool> MpRadarEarlyWarning;
+        internal static ConfigEntry<float> MpAirSpotFactor;
         internal static ConfigEntry<int> MpMaxTaskForcesPerSide;
         internal static ConfigEntry<bool> ClearDayNightBar;
         internal static ConfigEntry<bool> ClearDayNightBarSP;
@@ -94,6 +97,15 @@ namespace WotSMultiplayer
             MpReinforcementRadiusKm = Config.Bind("Battle", "MpReinforcementRadiusKm", 20f,
                 "Multiplayer battles: other ship task forces within this distance (km) of their side's fleet in the encounter " +
                 "join the battle at their map positions (0 = the original game: one ship group per side). The host's setting decides.");
+            MpAirStrikeMinDistanceKm = Config.Bind("Battle", "MpAirStrikeMinDistanceKm", 15f,
+                "Multiplayer battles: aircraft that start a battle near the other side's ships (not over their own fleet) start at " +
+                "least this far (km) from those ships, so CAP and AA have time to react. 0 = the game's own placement. The host's setting decides.");
+            MpRadarEarlyWarning = Config.Bind("Campaign", "MpRadarEarlyWarning", true,
+                "Multiplayer campaign: a task force with air-search radar spots enemy aircraft within its radar range on the map " +
+                "(with a notice; groups of 2+ planes also slow the game to 60x). It does not start a battle. The host's setting decides.");
+            MpAirSpotFactor = Config.Bind("Campaign", "MpAirSpotFactor", 1.25f,
+                "Multiplayer campaign: aircraft meet ships on the map at this multiple of the game's planes-over-ships range " +
+                "(1 = the game's own; it is still capped at the campaign's maximum encounter range). The host's setting decides.");
             MpMaxTaskForcesPerSide = Config.Bind("Battle", "MpMaxTaskForcesPerSide", 3,
                 "Multiplayer battles: most ship task forces per side in one battle (1-8; more ships = more load on the host's PC).");
             LiveBattles = Config.Bind("Multiplayer", "LiveBattles", true,

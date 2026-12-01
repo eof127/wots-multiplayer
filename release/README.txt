@@ -114,11 +114,19 @@ Encounters:
  - When your forces meet, both players get the encounter panel with a 15 s
    bar. Engage or Ignore: if BOTH choose Ignore, there is no battle; if either
    engages, the battle starts. No answer counts as Ignore.
+ - Encounters where one side is only scouts (scout planes or a single plane)
+   don't ask you: fighters intercept them (the scouts are lost if the fighters
+   outnumber them by more than 3); anything else lets them pass.
+ - Aircraft meet ships at a slightly longer range than in the original game
+   (x1.25, still at most 35 km).
 Battles:
  - Fought live: the host's PC runs the battle, the friend commands their own
    ships and planes as usual. The battle starts when both press Start.
  - The fleets start a little closer than in the original game (3/4 of the
    distance at which they met, never closer than 5 km).
+ - Aircraft that start a battle near the enemy's ships (for example after
+   meeting their CAP over the fleet) start at least 15 km away from them, so
+   CAP and AA have time to react.
  - Nearby task forces join: besides air groups within 50 km (as in the
    original game), every other ship task force within 20 km of its side's
    fleet in the encounter joins the battle at its real position on the map
@@ -145,6 +153,9 @@ Campaign:
  - A task force sails only as fast as its slowest ship, including battle
    damage (lost propellers or engines, flooding). The fleet panel shows, next
    to Rename, which ship holds it back and how fast it would be without it.
+ - Radar early warning: a task force with air-search radar spots enemy
+   aircraft within its radar range on the map, with a notice giving distance
+   and direction; a group of 2 or more planes also slows the game to 60x.
  - The TACTICAL view of a single fleet is switched off in multiplayer.
  - Combat difficulty is neutral (1.0) for both players; the campaign economy
    from the setup screen is the only handicap.

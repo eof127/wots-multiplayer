@@ -161,6 +161,23 @@ namespace WotSMultiplayer.Features.TimeControl
             Multiplayer.Session.SendGameToSubordinates(MsgSpeedState, state); // they see the votes (no vote of their own)
         }
 
+        /// <summary>
+        /// Host: a notice for one side only — team 0 = the host (toast here) and its subordinates, team 1 = Player 2 and
+        /// theirs — with an optional vanilla campaign-message key whose sound each receiving copy plays (e.g. "SpottedAir").
+        /// </summary>
+        internal static void NoticeForTeam(int team, string msg, string dictRef)
+        {
+            if (!Multiplayer.Session.IsHost) return;
+            byte[] p = Protocol.Build(w => { w.Write(msg); if (!string.IsNullOrEmpty(dictRef)) w.Write(dictRef); });
+            if (team == 0)
+            {
+                Toasts.Show(msg);
+                if (!string.IsNullOrEmpty(dictRef)) PlayVanillaMessageSound(dictRef);
+            }
+            else if (Multiplayer.Session.IsConnected) Multiplayer.Session.SendGame(MsgNotice, p);
+            if (Multiplayer.Session.HasSubordinates(team)) Multiplayer.Session.SendGameToSubordinates(MsgNotice, p, team);
+        }
+
         /// <summary>Host: a notice for the subordinates (e.g. a battle started).</summary>
         internal static void NoticeToSubordinates(string msg)
         {
